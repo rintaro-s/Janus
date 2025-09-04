@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useUser, getAccessToken } from "@auth0/nextjs-auth0";
+import { useUser } from "@auth0/nextjs-auth0";
 
 interface TestItem {
   id: number;
@@ -23,12 +23,15 @@ export default function TestList() {
         setError(null);
         
         try {
-          console.log("Fetching access token...");
-          const token = await getAccessToken();
-          
-          if (!token) {
-            throw new Error("Could not retrieve access token");
+          console.log("Fetching access token via /api/auth/access_token...");
+          const tokenRes = await fetch('/api/auth/access_token');
+          if (!tokenRes.ok) {
+            const errText = await tokenRes.text();
+            throw new Error(`Failed to get access token: ${tokenRes.status} ${errText}`);
           }
+          const tokenJson = await tokenRes.json();
+          const token = tokenJson?.access_token;
+          if (!token) throw new Error('No access token in response');
 
           console.log("Access token obtained, making API request...");
           try {

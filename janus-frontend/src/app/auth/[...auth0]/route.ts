@@ -1,30 +1,25 @@
-import { auth0 } from '../../lib/auth0';
-import type { NextRequest } from "next/server";
+import { auth0 } from '@/app/lib/auth0';
+import type { NextRequest } from 'next/server';
 
 async function delegate(req: NextRequest) {
   try {
-    const url = req.nextUrl ? req.nextUrl.toString() : req.url;
-    const init: RequestInit = {
-      method: req.method,
-      headers: Object.fromEntries(req.headers.entries()),
-      body: await req.text().catch(() => null),
-    };
-    const nativeReq = new Request(url, init);
-
-    const res = await (auth0.middleware as any)(nativeReq as any);
-    return res as any;
+    const webRes = await (auth0.middleware as any)(req as any);
+    const body = await webRes.text();
+    return new Response(body, { status: webRes.status, headers: webRes.headers as any });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: { code: "error", message: err?.message || String(err) } }), {
+    return new Response(JSON.stringify({ error: { code: 'error', message: err?.message || String(err) }, stack: err?.stack }), {
       status: 500,
-      headers: { "Content-Type": "application/json" },
-    }) as any;
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 }
 
 export async function GET(req: NextRequest) {
-  return delegate(req as NextRequest);
+  return delegate(req);
 }
 
 export async function POST(req: NextRequest) {
-  return delegate(req as NextRequest);
+  return delegate(req);
 }
+
+export { auth0 };

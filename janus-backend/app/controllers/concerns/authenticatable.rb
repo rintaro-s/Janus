@@ -8,6 +8,16 @@ module Authenticatable
     before_action :authorize_request
   end
 
+  def authenticate_request!
+    authorize_request
+  end
+
+  def current_user_id
+    user_id = @current_user&.dig("sub")
+    Rails.logger.debug "current_user_id called: @current_user=#{@current_user.inspect}, returning=#{user_id.inspect}"
+    user_id || "anonymous"
+  end
+
   private
 
   def authorize_request

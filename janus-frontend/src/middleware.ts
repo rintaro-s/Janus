@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { auth0 } from "@/app/lib/auth0";
+import { handleMiddleware } from "@/app/lib/auth0";
 
 export async function middleware(request: NextRequest) {
-  return await auth0.middleware(request);
+  return await handleMiddleware(request as any);
 }
 
 export const config = {
@@ -14,6 +14,9 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico, sitemap.xml, robots.txt (metadata files)
      */
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+  // protect only server and invite routes; avoid global redirects
+  "/servers",
+  "/servers/:path*",
+  "/invite/:path*",
   ],
 };

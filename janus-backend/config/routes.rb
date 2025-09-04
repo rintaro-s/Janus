@@ -9,6 +9,12 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :test
+      resources :servers do
+        resources :channels do
+          resources :posts
+        end
+        resources :memberships, only: [:index, :create, :update, :destroy]
+      end
     end
   end
 end
