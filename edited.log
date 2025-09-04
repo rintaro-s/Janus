@@ -1,0 +1,51 @@
+=== Change log (chronological) ===
+
+2025-09-04 Initial state
+- Project: janus (frontend + backend)
+- Frontend: Next.js app at `janus-frontend`
+- Backend: Rails API at `janus-backend` (docker-compose)
+
+2025-09-04 — Fix frontend Auth0 import and provider
+- Edited: `src/app/layout.tsx` — switched from importing from `@auth0/nextjs-auth0/client` to package root and wrapped app with `Auth0Provider`.
+- Edited: `src/app/components/TestList.tsx` — changed import to `@auth0/nextjs-auth0`, replaced use of `user.__raw` with `getAccessToken()`, added logging and error handling.
+
+2025-09-04 — Ensure access-token route exists for App Router
+- Added: `src/app/auth/[...auth0]/route.ts` — catch-all App Router route delegating to Auth0 middleware so `/auth/access-token` is served to client SDK.
+- Edited: `src/app/api/auth/[auth0]/route.ts` to delegate to SDK handler.
+
+2025-09-04 — Shared Auth0 client and middleware wiring
+- Edited: `src/app/lib/auth0.js` — created/exported `auth0` instance with `authorizationParameters` that include `audience` and `scope` from env.
+- Edited: `src/app/api/auth/[auth0]/route.ts` and `src/app/auth/[...auth0]/route.ts` to import shared `auth0` instead of creating new `Auth0Client()` per file.
+- Converted `NextRequest` to native `Request` when calling `auth0.middleware` to avoid type/runtime mismatches.
+
+2025-09-04 — Debugging token audience
+- Edited: `src/app/components/TestList.tsx` — added temporary decoding of obtained access token payload and logging of aud/iss/sub for debugging (no secrets printed).
+
+2025-09-04 — Backend JWT auth hardening
+- Edited: `app/controllers/concerns/authenticatable.rb`:
+	- Improved JWKS loading with logging and ENV checks.
+	- Decoded token without automatic aud validation and added manual aud validation supporting string or array aud values.
+	- Added debug log of payload aud/iss/sub and improved exception handling for clearer errors.
+- Edited: `app/controllers/api/v1/test_controller.rb` to return structured JSON and improved error handling.
+
+2025-09-04 — Database and sample data
+- Ensured migrations applied (migration: `20250903193207_create_tests.rb`).
+- Seeded two sample `Test` records via `rails runner` to verify API output.
+
+2025-09-04 — Docker / env fixes
+- Edited: `compose.yml` — added placeholders to pass `AUTH0_AUDIENCE`, `AUTH0_ISSUER_BASE_URL`, `AUTH0_JWKS_URI`, and `AUTH0_DOMAIN` into backend container environment.
+- Added: `janus-backend/.env` containing the AUTH0_* values used locally (sensitive values not stored in this log; the file exists in repo).
+- Restarted backend container and validated that `AUTH0_AUDIENCE` is available inside the container.
+
+2025-09-04 — Validation and logs
+- Restarted Next dev server and verified frontend compiles and serves pages.
+- Observed backend logs showing earlier 401 Unauthorized due to audience mismatch where aud was array: ["https://janus-api", "https://janus.jp.auth0.com/userinfo"].
+- After array-tolerant aud check and .env propagation, subsequent requests completed with 200 OK and returned test rows.
+
+Notes and next steps
+- Manual E2E: Log in via browser, confirm `/auth/access-token` returns an access token and that the `Decoded token payload` console log contains the expected `aud` that includes `https://janus-api`.
+- Remove the temporary token payload console logging from `TestList.tsx` before deploying to production.
+- Consider adding automated tests for the auth-protected endpoints.
+
+=== End change log ===
+
